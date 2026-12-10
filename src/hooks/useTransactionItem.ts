@@ -1,10 +1,10 @@
 import { mainnet } from 'viem/chains'
 import { publicActionsL2 } from 'viem/op-stack'
 import { useEffect, useMemo, useState } from 'react'
-import { createPublicClient, formatEther, http } from 'viem'
+import { formatEther } from 'viem'
 import { useMutation } from '@tanstack/react-query'
 import { useWriteContracts, useCapabilities } from 'wagmi/experimental'
-import { useWalletClient, useWaitForTransactionReceipt, useGasPrice, useAccount } from 'wagmi'
+import { useWalletClient, useWaitForTransactionReceipt, useGasPrice, useAccount, useConfig } from 'wagmi'
 import { useChain } from './useChain'
 import { useTransactions } from '../context'
 import { EFP_API_URL } from '../constants'
@@ -12,6 +12,7 @@ import { EFPActionIds } from '../constants/transactions'
 import { ChainIcons, chains } from '../constants/chains'
 import { SubmitButtonText, TransactionType } from '../types'
 import { useETHPrice } from './useETHPrice'
+import { getHostPublicClient } from '../utils/public-client'
 
 export const useTransactionItem = (id: number, transaction: TransactionType) => {
   const {
@@ -80,6 +81,8 @@ export const useTransactionItem = (id: number, transaction: TransactionType) => 
   })
   const [estimatedGas, setEstimatedGas] = useState<string | null>(null)
 
+  const config = useConfig()
+
   const estimateGas = async () => {
     if (!transaction.chainId || !walletClient) return
     if (usesPaymaster) return
@@ -87,10 +90,7 @@ export const useTransactionItem = (id: number, transaction: TransactionType) => 
     try {
       // Estimate the Ethereum Mainnet gas
       if (transaction.chainId === mainnet.id) {
-        const publicClient = createPublicClient({
-          chain: mainnet,
-          transport: http(),
-        })
+        const publicClient = getHostPublicClient(config, mainnet.id)
 
         const gas = await publicClient.estimateContractGas({
           account: walletClient.account,
@@ -110,10 +110,7 @@ export const useTransactionItem = (id: number, transaction: TransactionType) => 
       }
 
       // Estimate the gas for the transaction on any L2 chain
-      const publicClient = createPublicClient({
-        chain: chains.find((chain) => chain.id === transaction.chainId),
-        transport: http(),
-      }).extend(publicActionsL2())
+      const publicClient = getHostPublicClient(config, transaction.chainId).extend(publicActionsL2())
 
       const gas = await publicClient.estimateContractTotalFee({
         account: walletClient.account,

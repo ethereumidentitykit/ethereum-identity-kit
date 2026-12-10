@@ -1,10 +1,9 @@
-import { formatEther, http } from 'viem'
-import { createPublicClient } from 'viem'
+import { formatEther } from 'viem'
 import { publicActionsL2 } from 'viem/op-stack'
 import { useCapabilities } from 'wagmi/experimental'
 import { useEffect, useMemo, useState } from 'react'
 import { base, mainnet, optimism } from 'viem/chains'
-import { useBalance, useGasPrice, useWalletClient } from 'wagmi'
+import { useBalance, useConfig, useGasPrice, useWalletClient } from 'wagmi'
 import { useTransactions } from '../../../../../context'
 import { useTranslation } from '../../../../../context/TranslationContext'
 import { Arrow } from '../../../../icons'
@@ -13,6 +12,7 @@ import ListSettings from '../list-settings'
 import LoadingCell from '../../../../atoms/loading-cell/LoadingCell'
 import { ChainIcons, chains } from '../../../../../constants/chains'
 import { EFPActionIds } from '../../../../../constants/transactions'
+import { getHostPublicClient } from '../../../../../utils/public-client'
 import { EFPActionType, TransactionType } from '../../../../../types/transactions'
 import './Summary.css'
 
@@ -35,6 +35,7 @@ export default function Summary() {
   const { data: gasPrice } = useGasPrice({
     chainId: mainnet.id,
   })
+  const config = useConfig()
   const { data: walletClient } = useWalletClient()
   const { data: availableCapabilities } = useCapabilities({
     account: walletClient?.account,
@@ -89,10 +90,7 @@ export default function Summary() {
 
         try {
           if (tx.chainId === mainnet.id) {
-            const publicClient = createPublicClient({
-              chain: mainnet,
-              transport: http(),
-            })
+            const publicClient = getHostPublicClient(config, mainnet.id)
 
             const gas = await publicClient.estimateContractGas({
               account: walletClient.account,
@@ -106,10 +104,7 @@ export default function Summary() {
             return
           }
 
-          const publicClient = createPublicClient({
-            chain: chains.find((chain) => chain.id === tx.chainId),
-            transport: http(),
-          }).extend(publicActionsL2())
+          const publicClient = getHostPublicClient(config, tx.chainId).extend(publicActionsL2())
 
           const gas = await publicClient.estimateContractTotalFee({
             account: walletClient.account,
