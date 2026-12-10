@@ -1,10 +1,8 @@
-import { formatEther, http } from 'viem'
-import { createPublicClient } from 'viem'
-import { publicActionsL2 } from 'viem/op-stack'
+import { formatEther } from 'viem'
 import { useCapabilities } from 'wagmi/experimental'
 import { useEffect, useMemo, useState } from 'react'
 import { base, mainnet, optimism } from 'viem/chains'
-import { useBalance, useGasPrice, useWalletClient } from 'wagmi'
+import { useBalance, useConfig, useGasPrice, useWalletClient } from 'wagmi'
 import { useTransactions } from '../../../../../context'
 import { useTranslation } from '../../../../../context/TranslationContext'
 import { Arrow } from '../../../../icons'
@@ -13,6 +11,7 @@ import ListSettings from '../list-settings'
 import LoadingCell from '../../../../atoms/loading-cell/LoadingCell'
 import { ChainIcons, chains } from '../../../../../constants/chains'
 import { EFPActionIds } from '../../../../../constants/transactions'
+import { estimateTransactionFee } from '../../../../../utils/estimate-transaction-fee'
 import { EFPActionType, TransactionType } from '../../../../../types/transactions'
 import './Summary.css'
 
@@ -35,6 +34,7 @@ export default function Summary() {
   const { data: gasPrice } = useGasPrice({
     chainId: mainnet.id,
   })
+  const config = useConfig()
   const { data: walletClient } = useWalletClient()
   const { data: availableCapabilities } = useCapabilities({
     account: walletClient?.account,
@@ -88,38 +88,8 @@ export default function Summary() {
         }
 
         try {
-          if (tx.chainId === mainnet.id) {
-            const publicClient = createPublicClient({
-              chain: mainnet,
-              transport: http(),
-            })
-
-            const gas = await publicClient.estimateContractGas({
-              account: walletClient.account,
-              address: tx.address,
-              abi: tx.abi,
-              functionName: tx.functionName,
-              args: tx.args,
-            })
-
-            totalGas[tx.chainId] += Number(formatEther(gas * BigInt(gasPrice || 0)))
-            return
-          }
-
-          const publicClient = createPublicClient({
-            chain: chains.find((chain) => chain.id === tx.chainId),
-            transport: http(),
-          }).extend(publicActionsL2())
-
-          const gas = await publicClient.estimateContractTotalFee({
-            account: walletClient.account,
-            address: tx.address,
-            abi: tx.abi,
-            functionName: tx.functionName,
-            args: tx.args,
-          })
-
-          totalGas[tx.chainId] += Number(formatEther(gas))
+          const fee = await estimateTransactionFee(config, tx, walletClient.account, gasPrice)
+          totalGas[tx.chainId] += Number(formatEther(fee))
         } catch (error: unknown) {
           const errorMessage = error instanceof Error ? error.message : 'Unknown error'
           if (
@@ -131,8 +101,6 @@ export default function Summary() {
         }
       })
     )
-
-    // console.log(gasErrors, totalGas, Number(formatEther(balanceBase.value)), Number(formatEther(balanceMainnet.value)), Number(formatEther(balanceOptimism.value)))
 
     setInsufficientGas({
       [mainnet.name]:
