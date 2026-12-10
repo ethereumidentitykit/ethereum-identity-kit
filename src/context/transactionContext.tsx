@@ -9,7 +9,7 @@ import {
   SetStateAction,
 } from 'react'
 import { Hex } from 'viem'
-import { useAccount, useConfig } from 'wagmi'
+import { useAccount, useClient } from 'wagmi'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   getMintTxNonce,
@@ -22,7 +22,6 @@ import { safeLocalStorage } from '../utils/storage'
 import { generateSlot } from '../utils/generate-slot'
 import { fetchProfileLists } from '../utils/api/fetch-profile-lists'
 import { getListStorageLocation } from '../utils/list-storage-location'
-import { getHostPublicClient } from '../utils/public-client'
 import { ListRecordContracts } from '../constants'
 import { DEFAULT_CHAIN, LIST_OP_LIMITS } from '../constants/chains'
 import { EFPActionIds } from '../constants/transactions'
@@ -118,6 +117,7 @@ export const TransactionProvider: React.FC<TransactionProviderProps> = ({
   const [selectedChainId, setSelectedChainId] = useState<number | undefined>(undefined)
 
   const { address: connectedAddress } = useAccount()
+  const registryClient = useClient({ chainId: DEFAULT_CHAIN.id })
   const {
     data: lists,
     isLoading: listsLoading,
@@ -146,19 +146,12 @@ export const TransactionProvider: React.FC<TransactionProviderProps> = ({
     else setSelectedList(undefined)
   }, [lists])
 
-  const config = useConfig()
-
   const getListDetails = async () => {
     if (selectedList === 'new list' || (!selectedList && !lists?.primary_list)) {
-      // If the user has no list or is creating a new list, reset the chainId and nonce
       setSelectedChainId(undefined)
       setNonce(undefined)
     } else {
-      // Otherwise, get the list details from the list storage location onchain
-      const { chainId, slot } = await getListStorageLocation(
-        selectedList ?? lists?.primary_list ?? '',
-        getHostPublicClient(config, DEFAULT_CHAIN.id)
-      )
+      const { chainId, slot } = await getListStorageLocation(selectedList ?? lists?.primary_list ?? '', registryClient)
       setSelectedChainId(chainId)
       setNonce(slot)
     }

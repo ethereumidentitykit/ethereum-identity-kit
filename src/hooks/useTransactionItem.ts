@@ -1,5 +1,3 @@
-import { mainnet } from 'viem/chains'
-import { publicActionsL2 } from 'viem/op-stack'
 import { useEffect, useMemo, useState } from 'react'
 import { formatEther } from 'viem'
 import { useMutation } from '@tanstack/react-query'
@@ -12,7 +10,7 @@ import { EFPActionIds } from '../constants/transactions'
 import { ChainIcons, chains } from '../constants/chains'
 import { SubmitButtonText, TransactionType } from '../types'
 import { useETHPrice } from './useETHPrice'
-import { getHostPublicClient } from '../utils/public-client'
+import { estimateTransactionFee } from '../utils/estimate-transaction-fee'
 
 export const useTransactionItem = (id: number, transaction: TransactionType) => {
   const {
@@ -88,39 +86,8 @@ export const useTransactionItem = (id: number, transaction: TransactionType) => 
     if (usesPaymaster) return
 
     try {
-      // Estimate the Ethereum Mainnet gas
-      if (transaction.chainId === mainnet.id) {
-        const publicClient = getHostPublicClient(config, mainnet.id)
-
-        const gas = await publicClient.estimateContractGas({
-          account: walletClient.account,
-          address: transaction.address,
-          abi: transaction.abi,
-          functionName: transaction.functionName,
-          args: transaction.args,
-        })
-
-        const formattedGas = Number(formatEther(gas * BigInt(gasPrice || 0))).toLocaleString(undefined, {
-          maximumFractionDigits: 8,
-          minimumFractionDigits: 2,
-        })
-
-        setEstimatedGas(formattedGas)
-        return
-      }
-
-      // Estimate the gas for the transaction on any L2 chain
-      const publicClient = getHostPublicClient(config, transaction.chainId).extend(publicActionsL2())
-
-      const gas = await publicClient.estimateContractTotalFee({
-        account: walletClient.account,
-        address: transaction.address,
-        abi: transaction.abi,
-        functionName: transaction.functionName,
-        args: transaction.args,
-      })
-
-      const formattedGas = Number(formatEther(gas)).toLocaleString(undefined, {
+      const fee = await estimateTransactionFee(config, transaction, walletClient.account, gasPrice)
+      const formattedGas = Number(formatEther(fee)).toLocaleString(undefined, {
         maximumFractionDigits: 8,
         minimumFractionDigits: 2,
       })
