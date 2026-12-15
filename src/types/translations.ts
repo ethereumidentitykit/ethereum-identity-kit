@@ -139,6 +139,7 @@ export type TranslationKey =
   | 'manualAdd.alreadyInCart'
   | 'manualAdd.alreadyFollowing'
   | 'manualAdd.accountNotFound'
+  | 'manualAdd.lookupFailed'
 
 export type TranslationFunction = (key: TranslationKey, fallback?: string) => string
 

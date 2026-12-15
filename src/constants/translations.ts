@@ -137,4 +137,5 @@ export const defaultTranslations: Record<TranslationKey, string> = {
   'manualAdd.alreadyInCart': 'Already in cart',
   'manualAdd.alreadyFollowing': 'Already following',
   'manualAdd.accountNotFound': 'Account not found',
+  'manualAdd.lookupFailed': 'Account lookup failed. Try again.',
 }

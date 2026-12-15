@@ -17,52 +17,40 @@ const ManualAdd = () => {
   const { addListOpsTransaction, selectedList, lists, pendingTxs, selectedChainId } = useTransactions()
 
   const handleAdd = async () => {
-    if (!connectedAddress) return
+    if (!connectedAddress || isAdding) return
 
     setIsAdding(true)
+    setError(null)
 
-    const namesToSearch = search.replaceAll(' ', ',').split(',')
-    const pendingListOpAddresses = getPendingTxAddresses(pendingTxs)
+    try {
+      const namesToSearch = search.split(/[,\s]+/).filter(Boolean)
+      const pendingListOpAddresses = getPendingTxAddresses(pendingTxs)
+      const failedNames: string[] = []
+      const listOps = []
 
-    const listOps = []
-    for (const name of namesToSearch) {
-      if (isAddress(name)) {
-        const address = name as Address
+      for (const name of namesToSearch) {
+        const isDirectAddress = isAddress(name)
+        let address: Address | undefined
+        try {
+          address = isDirectAddress ? (name as Address) : (await fetchAccount(name))?.address
+        } catch {
+          failedNames.push(name)
+          continue
+        }
+
+        if (!address) {
+          setError(t('manualAdd.accountNotFound'))
+          continue
+        }
 
         if (pendingListOpAddresses.includes(address)) {
           setError(t('manualAdd.alreadyInCart'))
           continue
         }
 
-        const followState = {
-          state: {
-            follow: false,
-          },
-        }
-        // const followState = await fetchFollowState({
-        //   lookupAddressOrName: address,
-        //   connectedAddress,
-        //   list: selectedList === 'new list' ? undefined : selectedList || lists?.primary_list,
-        //   type: 'following',
-        // })
-
-        if (followState?.state.follow) {
-          setError(t('manualAdd.alreadyFollowing'))
-          continue
-        }
-
-        listOps.push(listOpAddListRecord(address))
-      } else {
-        const account = await fetchAccount(name)
-
-        if (account?.address) {
-          if (pendingListOpAddresses.includes(account.address)) {
-            setError(t('manualAdd.alreadyInCart'))
-            continue
-          }
-
+        if (!isDirectAddress) {
           const followState = await fetchFollowState({
-            lookupAddressOrName: account.address,
+            lookupAddressOrName: address,
             connectedAddress,
             list: selectedList === 'new list' ? undefined : selectedList || lists?.primary_list,
             type: 'following',
@@ -72,29 +60,22 @@ const ManualAdd = () => {
             setError(t('manualAdd.alreadyFollowing'))
             continue
           }
-
-          listOps.push(listOpAddListRecord(account.address))
-        } else {
-          setError(t('manualAdd.accountNotFound'))
         }
+
+        listOps.push(listOpAddListRecord(address))
       }
+
+      const limit = LIST_OP_LIMITS[selectedChainId || DEFAULT_CHAIN.id]
+      const chunkCount = Math.ceil(listOps.length / limit)
+      for (let i = 0; i < chunkCount; i++) {
+        addListOpsTransaction(listOps.slice(i * limit, (i + 1) * limit))
+      }
+
+      if (failedNames.length) setError(t('manualAdd.lookupFailed'))
+      setSearch(failedNames.join(', '))
+    } finally {
+      setIsAdding(false)
     }
-
-    const listOpsSize = Math.ceil(
-      listOps.length / LIST_OP_LIMITS[(selectedChainId || DEFAULT_CHAIN.id) as keyof typeof LIST_OP_LIMITS]
-    )
-
-    // split list ops by the limit of the chain
-    for (let i = 0; i < listOpsSize; i++) {
-      const listOpsChunk = listOps.slice(
-        i * LIST_OP_LIMITS[(selectedChainId || DEFAULT_CHAIN.id) as keyof typeof LIST_OP_LIMITS],
-        (i + 1) * LIST_OP_LIMITS[(selectedChainId || DEFAULT_CHAIN.id) as keyof typeof LIST_OP_LIMITS]
-      )
-      addListOpsTransaction(listOpsChunk)
-    }
-
-    setSearch('')
-    setIsAdding(false)
   }
 
   return (

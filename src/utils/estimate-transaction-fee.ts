@@ -14,11 +14,16 @@ export async function estimateTransactionFee(
   gasPrice = BigInt(0)
 ) {
   const hostClient = chainId === undefined ? undefined : getClient(config, { chainId })
-  const chain = hostClient?.chain ?? chains.find((chain) => chain.id === chainId)
+  const canonicalChain = chains.find((chain) => chain.id === chainId)
+  const chain = hostClient?.chain ?? canonicalChain
   if (!chain) throw new Error(`No public client available for chain ${chainId}`)
   const client = hostClient ?? createClient({ chain, transport: http() })
 
   const contract = { account, address, abi, functionName, args }
-  if (chainId === mainnet.id) return (await estimateContractGas(client, contract)) * gasPrice
-  return estimateContractTotalFee(client, contract)
+  if (canonicalChain?.id === mainnet.id) return (await estimateContractGas(client, contract)) * gasPrice
+
+  const gasPriceOracleAddress = hostClient?.chain.contracts?.gasPriceOracle
+    ? undefined
+    : canonicalChain?.contracts.gasPriceOracle.address
+  return estimateContractTotalFee(client, { ...contract, gasPriceOracleAddress })
 }
