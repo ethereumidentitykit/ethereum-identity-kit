@@ -15,8 +15,7 @@ export const fetchAccount = async (addressOrName: string, list?: ProfileListType
 
     const data = (await response.json()) as AccountResponseType
     return data
-  } catch (err: unknown) {
-    console.error(err)
-    return null
+  } catch (err) {
+    throw new Error(`Failed to fetch account: ${err instanceof Error ? err.message : 'Unknown error'}`)
   }
 }

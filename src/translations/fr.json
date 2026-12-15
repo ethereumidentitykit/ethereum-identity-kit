@@ -124,5 +124,6 @@
   "manualAdd.add": "Ajouter",
   "manualAdd.alreadyInCart": "Déjà dans le panier",
   "manualAdd.alreadyFollowing": "Déjà suivi",
-  "manualAdd.accountNotFound": "Compte non trouvé"
+  "manualAdd.accountNotFound": "Compte non trouvé",
+  "manualAdd.lookupFailed": "La recherche du compte a échoué. Réessayez."
 }

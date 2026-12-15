@@ -1,27 +1,21 @@
-import { fromHex, getContract } from 'viem'
-import { createPublicClient, http } from 'viem'
+import { createClient, fromHex, http, type Client } from 'viem'
+import { readContract } from 'viem/actions'
 import { DEFAULT_CHAIN } from '../constants/chains'
 import { efpListRegistryAbi } from '../constants/abi'
 import { coreEfpContracts } from '../constants/contracts'
 
-/**
- * Get the list storage location from the list registry contract
- *
- * @param list - the list to get the storage location for
- * @returns the chain id and slot of the list storage location
- */
-export const getListStorageLocation = async (list: string) => {
-  const listRegistryContract = getContract({
+export const getListStorageLocation = async (
+  list: string,
+  client: Client = createClient({ chain: DEFAULT_CHAIN, transport: http() })
+) => {
+  const listStorageLocation = await readContract(client, {
     address: coreEfpContracts.EFPListRegistry,
     abi: efpListRegistryAbi,
-    client: createPublicClient({
-      chain: DEFAULT_CHAIN,
-      transport: http(),
-    }),
+    functionName: 'getListStorageLocation',
+    args: [BigInt(list)],
   })
 
   // List storage location - https://docs.efp.app/design/list-storage-location/
-  const listStorageLocation = await listRegistryContract.read.getListStorageLocation([BigInt(list)])
   const listStorageLocationChainId = fromHex(`0x${listStorageLocation.slice(64, 70)}`, 'number')
   const slot = BigInt(`0x${listStorageLocation.slice(-64)}`)
 
