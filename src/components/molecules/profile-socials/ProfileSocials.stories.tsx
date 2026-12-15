@@ -23,3 +23,18 @@ Socials.args = {
   showEmptySocials: true,
   hideSocials: ['vision', 'opensea'],
 }
+
+export const WithThurin = Template.bind({})
+WithThurin.args = {
+  name: 'thurinlabs.eth',
+  userAddress: '0x539C7e1E454296Dc150B95a0acCC05bCa3b33538',
+  records: {
+    url: 'https://thurin.id',
+    'com.github': 'thurinlabs',
+    'com.twitter': 'thurinlabs',
+    contenthash: 'ipfs://bafybeidondm2drq3empb7zs3cpnw53kfnznjp32j63xoxhqhvqt4skgvma',
+  },
+  includeUrls: true,
+  iconSize: 36,
+  hideSocials: ['vision', 'opensea', 'grails'],
+}

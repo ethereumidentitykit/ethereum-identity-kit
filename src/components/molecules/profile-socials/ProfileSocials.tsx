@@ -95,6 +95,7 @@ const ProfileSocials: React.FC<ProfileSocialsProps> = ({
               social.name === 'vision' ||
               social.name === 'opensea' ||
               social.name === 'ens' ||
+              social.name === 'thurin' ||
               showEmptySocials ? (
                 <a
                   key={social.name}
@@ -103,7 +104,8 @@ const ProfileSocials: React.FC<ProfileSocialsProps> = ({
                       social.name === 'grails' ||
                       social.name === 'vision' ||
                       social.name === 'opensea' ||
-                      social.name === 'ens'
+                      social.name === 'ens' ||
+                      social.name === 'thurin'
                       ? userAddress || ''
                       : records?.[social.name] || ''
                   )}
@@ -115,7 +117,8 @@ const ProfileSocials: React.FC<ProfileSocialsProps> = ({
                     social.name !== 'grails' &&
                     social.name !== 'vision' &&
                     social.name !== 'opensea' &&
-                    social.name !== 'ens'
+                    social.name !== 'ens' &&
+                    social.name !== 'thurin'
                   }
                   className="social-link"
                   onClick={() => {

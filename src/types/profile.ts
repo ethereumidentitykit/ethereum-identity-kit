@@ -290,6 +290,7 @@ export type ProfileEFPSocialType =
   | 'grails'
   | 'opensea'
   | 'vision'
+  | 'thurin'
   | 'website'
   | 'email'
   | 'ens'
